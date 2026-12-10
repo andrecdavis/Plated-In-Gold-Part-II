@@ -2,7 +2,7 @@
 
 Every number in the README, the result it comes from and the value recomputed from `docs/results.json` (written by `scripts/make_figures.py --refresh` from `data/public/`). `python scripts/audit_claims.py` regenerates this file and fails if a phrase is missing from the README or its numbers differ from the results.
 
-101 claims checked, 101 verified.
+118 claims checked, 118 verified.
 
 | Section | README text | Source | Recomputed values | OK |
 |:--|:--|:--|:--|:-:|
@@ -105,6 +105,23 @@ Every number in the README, the result it comes from and the value recomputed fr
 | Collection | \| Mon Oct 19, 12:25 PM – 3:00 PM \| 2.6 \| | `data/public/collection_gaps.csv (UTC → MT)` | Mon Oct 19, 12:25 PM – 3:00 PM, 2.6 | ✓ |
 | Collection | \| Mon Oct 19, 6:10 PM – Tue Oct 20, 7:27 AM \| 13.3 \| | `data/public/collection_gaps.csv (UTC → MT)` | Mon Oct 19, 6:10 PM – Tue Oct 20, 7:27 AM, 13.3 | ✓ |
 | Collection | \| Tue Oct 20, 9:41 PM – Thu Oct 22, 8:54 AM \| 35.2 \| | `data/public/collection_gaps.csv (UTC → MT)` | Tue Oct 20, 9:41 PM – Thu Oct 22, 8:54 AM, 35.2 | ✓ |
+| Takeaways | Asks run up to 2.14× sale prices for old models. New listings priced at 90–110% of the market were 30% sold within 72 hours; those above 150%, 7%. Going below 90% (41%) buys speed with margin. | `ask_used / survival.table` | 2.14, 30%, 7%, 41% | ✓ |
+| Takeaways | Listings priced above 110% of the market that cut their price sold 7.6% of the time during the week, against 2.2% for those that held (3.4×). Only 9.8% of listings changed price at all. | `playbook.cut_vs_hold / repricing.changed` | 7.6%, 2.2%, 3.4×, 9.8% | ✓ |
+| Takeaways | Auctions sell for about $14 less than the same watch at a fixed price. Series 9 and 10 auctions sold 63% of the time, the Series 3 36%. The predicted chance of a sale falls from 48% for an opening bid at a quarter of the market to 21% at 3×. | `price_model.format_shap / auctions.new_vs_s3 / sale_model.partial` | $14, 63%, 36%, 48%, 21% | ✓ |
+| Takeaways | Sellers with zero or negative feedback sold 28% of their auctions, those with 10,000+ 69%; the adjusted odds rise 1.24× per tenfold feedback. | `auctions.by_feedback / adjusted.log_fb` | 28%, 69%, 1.24× | ✓ |
+| Takeaways | It changed neither auction sell-through after adjustment (odds ratio 1.11, p = 0.68) nor the fixed-price sale rate (54.8% vs 56.3%). | `auctions.adjusted.free / fixed.free_shipping` | 1.11, 0.68, 54.8%, 56.3% | ✓ |
+| Takeaways | None of the 299 gold listings sold; they ask 13.5× what the same model sells for. | `gold.n / sold / median_sold_ratio` | 299, 13.5× | ✓ |
+| Takeaways | 53% of active fixed-price listings ask more than 1.5× the market for their model and condition, and only 19% are within 110% of it. The median active listing asks 1.55×. | `playbook.active` | 53%, 19%, 1.55× | ✓ |
+| Takeaways | 65% of active fixed-price listings accept Best Offer, and a used Series 3 is listed at 2.14× what it sells for. | `playbook.active.best_offer / ask_used[Series 3]` | 65%, 2.14 | ✓ |
+| Takeaways | Sold auctions closed at a median **88%** of the exact fixed-price sale for the same model and condition (95% CI 82–91%); 71% closed below it. For the Series 6 and older the median was **70%**. | `playbook.auction_vs_fixed` | 88%, 82–91, 71%, 70% | ✓ |
+| Takeaways | The median auction stood at 76% of its final price 24–48 hours out (so expect about 1.3× the current bid), and still rose 3.3% after the last bid seen in the final 15 minutes. | `trajectories.table / late_median_jump` | 76%, 1.3×, 3.3% | ✓ |
+| Takeaways | 50% of sales charged shipping, a median of $6.41, and those watches sold for only slightly less: 1.00× the market against 1.03× with free shipping. | `playbook.shipping` | 50%, $6.41, 1.00×, 1.03× | ✓ |
+| Takeaways | Gold listings ask a median 13.5× the model's sale price, and no buyer paid that during the week. | `gold.median_sold_ratio / sold` | 13.5× | ✓ |
+| Asking vs sold | Comparing every active fixed-price listing (23,788) with the median sale for its own model and condition, the median listing asks **1.55×** the market, 53% ask more than 1.5× it, and only 19% are within 110% of it | `playbook.active` | 23,788, 1.55×, 53%, 19% | ✓ |
+| Asking vs sold | Most of these listings (65%) accept Best Offer | `playbook.active.best_offer` | 65% | ✓ |
+| Repricing | Among the 20,748 of those listings that started above 110% of the market, the 1,476 that cut their price sold **7.6%** of the time during the week, against **2.2%** for the 19,272 that held (difference 5.4 points, 95% CI 4.1–6.9) | `playbook.cut_vs_hold` | 20,748, 1,476, 7.6%, 2.2%, 19,272, 5.4, 4.1–6.9 | ✓ |
+| Auctions | Of 305 sold auctions, 71% closed below that benchmark, at a median of **88%** of it (95% CI 82–91%). The discount is largest on old models: **70%** for the Series 6 and older (n = 97) against 91% for newer models (n = 208) | `playbook.auction_vs_fixed` | 305, 71%, 88%, 82–91, 70%, 97, 91%, 208 | ✓ |
+| Price model | 50% of sales charged shipping, a median of $6.41. Relative to the median sale for the same model and condition, fixed-price watches with paid shipping sold at 1.00× (n = 675) and those with free shipping at 1.03× (n = 886) | `playbook.shipping` | 50%, $6.41, 1.00×, 675, 1.03×, 886 | ✓ |
 | Limitations | 734 sales were made while Best Offer was on | `overview.outcomes_by` | 734 | ✓ |
 | Limitations | 1,386 listings ended with no confirmed outcome | `overview.outcome_counts.ended_unknown` | 1,386 | ✓ |
 

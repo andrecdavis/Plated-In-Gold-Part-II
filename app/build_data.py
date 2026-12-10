@@ -151,7 +151,7 @@ def main(refresh=False):
                           late_jump_ci=list(tr["late_jump_ci"]), late_rose_share=tr["late_rose_share"],
                           final_bids_median=tr["final_bids_median"], paths=path_rows),
         repricing=st["repricing"], fixed={k: v for k, v in st["fixed"].items() if k != "by_format"},
-        sellers=st["sellers"],
+        sellers=st["sellers"], playbook=st["playbook"],
         sale_model=dict(metrics=sm["metrics"], importance=[[LABELS.get(k, k), r(v, 4)] for k, v in sm["importance"].items()],
                         reliability=pd.DataFrame(sm["reliability"]).round(4).to_dict(orient="records"),
                         partial=pd.DataFrame(sm["partial"]).round(4).to_dict(orient="records"),

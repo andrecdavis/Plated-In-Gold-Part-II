@@ -45,6 +45,8 @@ ov = R["overview"]
 tr = R["trajectories"]
 fx = R["fixed"]
 part = {p["ratio"]: p["prob"] for p in R["sale_model"]["partial"]}
+pb = R["playbook"]
+act, avf, cvh, shp = pb["active"], pb["auction_vs_fixed"], pb["cut_vs_hold"], pb["shipping"]
 used = {r["model"]: r for r in get("ask_used")}
 new = {r["model"]: r for r in get("ask_new")}
 br = {r["model"]: r for r in get("bridge")}
@@ -240,6 +242,47 @@ CLAIMS = [
     ("Collection", "Formats: 18,991 fixed price with Best Offer, 10,910 fixed price, 1,597 auctions", "overview.format_counts",
      [c(ov["format_counts"]["Fixed price + Best Offer"]), c(ov["format_counts"]["Fixed price"]), c(ov["format_counts"]["Auction"])]),
     *GAP_CLAIMS,
+    # ---- key takeaways (each row restates a result checked elsewhere in this list, or a playbook result)
+    ("Takeaways", "Asks run up to 2.14× sale prices for old models. New listings priced at 90–110% of the market were 30% sold within 72 hours; those above 150%, 7%. Going below 90% (41%) buys speed with margin.",
+     "ask_used / survival.table", [x2(max(u["ratio"] for u in used.values())), pc(sv["90–110%"]["sold_72h"]), pc(sv["Above 150%"]["sold_72h"]), pc(sv["Below 90%"]["sold_72h"])]),
+    ("Takeaways", "Listings priced above 110% of the market that cut their price sold 7.6% of the time during the week, against 2.2% for those that held (3.4×). Only 9.8% of listings changed price at all.",
+     "playbook.cut_vs_hold / repricing.changed", [pc(cvh["p1"], 1), pc(cvh["p2"], 1), f"{cvh['p1'] / cvh['p2']:.1f}×", pc(R["repricing"]["changed"], 1)]),
+    ("Takeaways", "Auctions sell for about $14 less than the same watch at a fixed price. Series 9 and 10 auctions sold 63% of the time, the Series 3 36%. The predicted chance of a sale falls from 48% for an opening bid at a quarter of the market to 21% at 3×.",
+     "price_model.format_shap / auctions.new_vs_s3 / sale_model.partial",
+     [f"${-fs[0]['mean']:.0f}", pc(au["new_vs_s3"]["p1"]), pc(au["new_vs_s3"]["p2"]), pc(part[0.25]), pc(part[3.0])]),
+    ("Takeaways", "Sellers with zero or negative feedback sold 28% of their auctions, those with 10,000+ 69%; the adjusted odds rise 1.24× per tenfold feedback.",
+     "auctions.by_feedback / adjusted.log_fb", [pc(row("auctions.by_feedback", "feedback", "≤0", "rate")), pc(row("auctions.by_feedback", "feedback", "10k+", "rate")),
+                                                f"{au['adjusted']['log_fb']['or_']:.2f}×"]),
+    ("Takeaways", "It changed neither auction sell-through after adjustment (odds ratio 1.11, p = 0.68) nor the fixed-price sale rate (54.8% vs 56.3%).",
+     "auctions.adjusted.free / fixed.free_shipping", [f"{au['adjusted']['free']['or_']:.2f}", f"{au['adjusted']['free']['p']:.2f}",
+                                                       pc(fx["free_shipping"]["p1"], 1), pc(fx["free_shipping"]["p2"], 1)]),
+    ("Takeaways", "None of the 299 gold listings sold; they ask 13.5× what the same model sells for.", "gold.n / sold / median_sold_ratio",
+     [c(g["n"]), f"{g['median_sold_ratio']:.1f}×"] + ([] if g["sold"] == 0 else ["FAIL"])),
+    ("Takeaways", "53% of active fixed-price listings ask more than 1.5× the market for their model and condition, and only 19% are within 110% of it. The median active listing asks 1.55×.",
+     "playbook.active", [pc(act["over_150"]), pc(act["within_110"]), f"{act['median_rel']:.2f}×"]),
+    ("Takeaways", "65% of active fixed-price listings accept Best Offer, and a used Series 3 is listed at 2.14× what it sells for.",
+     "playbook.active.best_offer / ask_used[Series 3]", [pc(act["best_offer"]), x2(used["Series 3"]["ratio"])]),
+    ("Takeaways", "Sold auctions closed at a median **88%** of the exact fixed-price sale for the same model and condition (95% CI 82–91%); 71% closed below it. For the Series 6 and older the median was **70%**.",
+     "playbook.auction_vs_fixed", [pc(avf["median"]), ci_pc(*avf["ci"]), pc(avf["below"]), pc(avf["old_median"])]),
+    ("Takeaways", "The median auction stood at 76% of its final price 24–48 hours out (so expect about 1.3× the current bid), and still rose 3.3% after the last bid seen in the final 15 minutes.",
+     "trajectories.table / late_median_jump", [pc(tb["24–48 h"]), f"{1 / tb['24–48 h']:.1f}×", pc(tr["late_median_jump"], 1)]),
+    ("Takeaways", "50% of sales charged shipping, a median of $6.41, and those watches sold for only slightly less: 1.00× the market against 1.03× with free shipping.",
+     "playbook.shipping", [pc(shp["paid_share"]), usd(shp["paid_median_cost"], 2), f"{shp['rel_paid']:.2f}×", f"{shp['rel_free']:.2f}×"]),
+    ("Takeaways", "Gold listings ask a median 13.5× the model's sale price, and no buyer paid that during the week.", "gold.median_sold_ratio / sold",
+     [f"{g['median_sold_ratio']:.1f}×"] + ([] if g["sold"] == 0 else ["FAIL"])),
+    # ---- supporting text in the body
+    ("Asking vs sold", "Comparing every active fixed-price listing (23,788) with the median sale for its own model and condition, the median listing asks **1.55×** the market, 53% ask more than 1.5× it, and only 19% are within 110% of it",
+     "playbook.active", [c(act["n"]), f"{act['median_rel']:.2f}×", pc(act["over_150"]), pc(act["within_110"])]),
+    ("Asking vs sold", "Most of these listings (65%) accept Best Offer", "playbook.active.best_offer", [pc(act["best_offer"])]),
+    ("Repricing", "Among the 20,748 of those listings that started above 110% of the market, the 1,476 that cut their price sold **7.6%** of the time during the week, against **2.2%** for the 19,272 that held (difference 5.4 points, 95% CI 4.1–6.9)",
+     "playbook.cut_vs_hold", [c(cvh["n1"] + cvh["n2"]), c(cvh["n1"]), pc(cvh["p1"], 1), pc(cvh["p2"], 1), c(cvh["n2"]), pn(cvh["diff"], 1),
+                              ci_pc(cvh["lo"], cvh["hi"], d=1)]),
+    ("Auctions", "Of 305 sold auctions, 71% closed below that benchmark, at a median of **88%** of it (95% CI 82–91%). The discount is largest on old models: **70%** for the Series 6 and older (n = 97) against 91% for newer models (n = 208)",
+     "playbook.auction_vs_fixed", [str(avf["n"]), pc(avf["below"]), pc(avf["median"]), ci_pc(*avf["ci"]), pc(avf["old_median"]), str(avf["old_n"]),
+                                   pc(avf["cur_median"]), str(avf["cur_n"])]),
+    ("Price model", "50% of sales charged shipping, a median of $6.41. Relative to the median sale for the same model and condition, fixed-price watches with paid shipping sold at 1.00× (n = 675) and those with free shipping at 1.03× (n = 886)",
+     "playbook.shipping", [pc(shp["paid_share"]), usd(shp["paid_median_cost"], 2), f"{shp['rel_paid']:.2f}×", str(shp["n_paid"]),
+                           f"{shp['rel_free']:.2f}×", str(shp["n_free"])]),
     ("Limitations", "734 sales were made while Best Offer was on", "overview.outcomes_by", [c(outc[("sold", "medium")])]),
     ("Limitations", "1,386 listings ended with no confirmed outcome", "overview.outcome_counts.ended_unknown", [c(ov["outcome_counts"]["ended_unknown"])]),
 ]

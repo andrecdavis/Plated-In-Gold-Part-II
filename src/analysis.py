@@ -290,8 +290,67 @@ def seller_concentration() -> dict:
                 largest=int(counts.iloc[0]))
 
 
+# ------------------------------------------------------------------ seller and buyer playbook
+
+OLD_MODELS = ["Series 0", "Series 1", "Series 2", "Series 3", "Series 4", "Series 5", "Series 6", "SE 1"]
+
+
+def _ref(frame: pd.DataFrame, ref: pd.Series) -> pd.Series:
+    return pd.Series([ref.get((m, c), np.nan) for m, c in zip(frame["model"], frame["condition_group"])], index=frame.index)
+
+
+def playbook() -> dict:
+    """Numbers behind the seller and buyer recommendations. Every comparison is within model and condition."""
+    w = D.watches()
+    sold = D.sold_watches()
+    ref_all = sold.groupby(["model", "condition_group"])["final_price"].median()
+
+    # buyers: how the asks a shopper sees compare with what the same model and condition sells for
+    act = w[(w["outcome"] == "active") & (w["is_auction"] == 0)].copy()
+    act["rel"] = act["price"] / _ref(act, ref_all)
+    act = act.dropna(subset=["rel"])
+    active = dict(n=len(act), median_rel=float(act["rel"].median()), over_150=float((act["rel"] > 1.5).mean()),
+                  within_110=float((act["rel"] <= 1.1).mean()), best_offer=float(act["best_offer_enabled"].mean()))
+
+    # buyers: sold auctions against exact fixed-price sales (no Best Offer, so the price paid is known),
+    # with at least 5 reference sales for the model and condition
+    fp = sold[sold["format"] == "Fixed price"].groupby(["model", "condition_group"])["final_price"]
+    ref_fp = fp.median()[fp.size() >= 5]
+    a = D.ended_auctions()
+    sa = a[(a["outcome"] == "sold") & (a["final_price"] > 0)].copy()
+    sa["rel"] = sa["final_price"] / _ref(sa, ref_fp)
+    sa = sa.dropna(subset=["rel"])
+    old = sa[sa["model"].isin(OLD_MODELS)]
+    cur = sa[~sa["model"].isin(OLD_MODELS)]
+    auction_vs_fixed = dict(n=len(sa), median=float(sa["rel"].median()), ci=boot_ci(sa["rel"]),
+                            below=float((sa["rel"] < 1).mean()),
+                            old_n=len(old), old_median=float(old["rel"].median()), old_ci=boot_ci(old["rel"]),
+                            cur_n=len(cur), cur_median=float(cur["rel"].median()), cur_ci=boot_ci(cur["rel"]))
+
+    # sellers: did overpriced fixed-price listings that cut their price sell more often? (association only:
+    # sellers who cut may differ from those who don't, and a cut is only visible on listings observed twice)
+    fx = w[(w["is_auction"] == 0) & (w["n_price_obs"] > 1)].copy()
+    fx["rel0"] = fx["price_first_obs"] / _ref(fx, ref_all)
+    hi = fx[fx["rel0"] > 1.1]
+    cut = hi["price"] < hi["price_first_obs"]
+    cut_vs_hold = two_prop(hi.loc[cut, "sold"].sum(), int(cut.sum()), hi.loc[~cut, "sold"].sum(), int((~cut).sum()))
+
+    # sellers and buyers: shipping. Fixed-price sales with and without free shipping, price relative to the
+    # median sale for the same model and condition
+    s = sold[sold["is_auction"] == 0].dropna(subset=["free_shipping"]).copy()
+    s["rel"] = s["final_price"] / _ref(s, ref_all)
+    free = s["free_shipping"].astype(bool)
+    paid_all = sold.dropna(subset=["free_shipping"])
+    paid_all = paid_all[~paid_all["free_shipping"].astype(bool)]
+    shipping = dict(paid_share=float(len(paid_all) / sold["free_shipping"].notna().sum()),
+                    paid_median_cost=float(paid_all["shipping_cost"].median()),
+                    rel_free=float(s.loc[free, "rel"].median()), rel_paid=float(s.loc[~free, "rel"].median()),
+                    n_free=int(free.sum()), n_paid=int((~free).sum()))
+    return dict(active=active, auction_vs_fixed=auction_vs_fixed, cut_vs_hold=cut_vs_hold, shipping=shipping)
+
+
 def run_all() -> dict:
     return dict(overview=overview(), ask_used=ask_vs_sold("Used"), ask_new=ask_vs_sold("New"),
                 ask_all=ask_vs_sold(None), bridge=part1_bridge(), gold=gold(), auctions=auction_rates(),
                 fixed=fixed_price_endings(), trajectories=auction_trajectories(), repricing=repricing(),
-                survival=time_to_sale(), sellers=seller_concentration())
+                survival=time_to_sale(), sellers=seller_concentration(), playbook=playbook())

@@ -20,7 +20,7 @@ md("""
 Part I studied asking prices in a one-time snapshot of web-scraped Apple Watch listings. This notebook works through
 Part II: a week of eBay listings tracked through the eBay Browse API until they ended, so that what sold, for how much
 and how fast can be measured directly. It runs on the de-identified tables in `data/public/` and reproduces every
-number in the README.
+number in the README. Section 9 turns the results into recommendations for sellers and buyers.
 """)
 md("## 1. Setup")
 code("""
@@ -209,7 +209,43 @@ i = example_index(pm["frame"], pm["X"], "Series 9", "Used")
 V.fig_waterfall(pm["expected"], pm["shap"].loc[i], row_values(pm["X"], i), "A typical used Series 9 sale, explained")
 """)
 md("""
-## 9. Summary
+## 9. From results to recommendations
+
+The checks behind the seller and buyer recommendations, all within the same model and condition
+("the market" is the median completed sale):
+
+- **Active asks against the market**: what a shopper sees when browsing fixed-price listings.
+- **Sold auctions against exact fixed-price sales** (no Best Offer, at least 5 reference sales).
+- **Overpriced listings that cut their price against those that held** (an association, not a tested rule).
+- **Shipping**: how often sales charge it, and whether paid-shipping watches sell for less.
+""")
+code("""
+pb = r["playbook"]
+display(pd.Series(pb["active"], name="active fixed-price asks vs market"))
+display(pd.Series({k: v for k, v in pb["auction_vs_fixed"].items()}, name="sold auction / fixed-price sale"))
+display(pd.Series(pb["cut_vs_hold"], name="price cut vs held, listings above 110% of market"))
+display(pd.Series(pb["shipping"], name="shipping"))
+""")
+md("""
+## 10. Key takeaways
+
+**For sellers**
+1. Price from sold prices, not from other listings: list at 90–110% of the market.
+2. If it hasn't sold within a few days, cut toward the market.
+3. Sell at a fixed price by default; auction current models, and open low.
+4. Build feedback before relying on auctions.
+5. Don't count on free shipping to sell a watch.
+6. Don't expect buyers to pay for aftermarket gold plating.
+
+**For buyers**
+1. Judge a listing against sold prices, not against other asks.
+2. Make an offer, starting near the market, above all on old models.
+3. Look at auctions first: sold auctions closed below comparable fixed-price sales, most of all for old models.
+4. Don't read a mid-auction bid as the price; set a maximum from sold prices.
+5. Compare price plus shipping.
+6. Treat a gold-plated listing as jewelry, not as the watch.
+
+## 11. Summary of results
 
 1. Asking prices overstate what old watches sell for: a used Series 3 asks 2.1× its median sale price; an Ultra 3, 1.07×.
 2. Price relative to the going rate drives how fast a fixed-price listing sells.

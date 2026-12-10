@@ -2,22 +2,27 @@
 <html lang="en"><head><meta charset="utf-8"><script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plated in Gold, Part II — From Asking to Selling</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23B8860B%27/%3E%3C/svg%3E">
-<meta name="description" content="A week of tracked eBay Apple Watch listings: what sells, for how much, and how fast.">
+<meta name="description" content="A week of tracked eBay Apple Watch listings: what sells, for how much, how fast, and what sellers and buyers should do about it.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="data.js"></script>
 <link rel="stylesheet" href="style.css">
 </head><body>
 <nav id="toc"><span class="brand">Plated in Gold · Part II</span><button id="themeToggle" class="theme" type="button" aria-pressed="false">☾ Dark mode</button>
-<a href="#headline">Headlines</a><a href="#asking">Asking vs sold</a><a href="#speed">Time to sale</a><a href="#gold">Gold</a><a href="#auctions">Auctions</a><a href="#models">Models</a><a href="#collection">The data</a><a href="#limits">Limitations</a><a href="report.pdf">PDF report</a></nav>
+<a href="#takeaways">Takeaways</a><a href="#headline">Headlines</a><a href="#asking">Asking vs sold</a><a href="#speed">Time to sale</a><a href="#gold">Gold</a><a href="#auctions">Auctions</a><a href="#models">Models</a><a href="#collection">The data</a><a href="#limits">Limitations</a><a href="report.pdf">PDF report</a></nav>
 <header class="hero" id="intro"><div class="wrap">
 <p class="eyebrow">Part II · A week of tracked eBay listings</p>
 <h1>Plated in Gold</h1>
 <h2>From asking to selling: which Apple Watches sell, for how much, and how fast</h2>
 <p class="lede"><a href="https://andrecdavis.github.io/Plated-In-Gold/">Part I</a> studied <b>asking prices</b> in a one-time snapshot of web-scraped listings, and found that aftermarket 24k gold plating made older models look more valuable than the newest Ultra. Part II tracks what <b>actually sells</b>: a collector polled the eBay Browse API for a week, following <b id="hN"></b> US Apple Watch listings from first sighting to their end, and recorded <b id="hSold"></b> completed sales.</p>
 <p class="caveat"><b>How to read this:</b> sale prices are the final auction bid or the listed price of a fixed-price listing whose sold counter went up. Accepted Best Offers are recorded at the listed price, so fixed-price sale prices are an upper bound. The collection window is one week, with <span id="hGaps"></span> of downtime.</p>
-<p class="links"><a class="btn" href="report.pdf">Read the PDF report</a> <a class="btn ghost" href="https://github.com/andrecdavis/Plated-In-Gold-Part-II">Code and data on GitHub</a> <a class="btn ghost" href="https://github.com/andrecdavis/Plated-In-Gold">Part I</a></p>
+<p class="links"><a class="btn" href="#takeaways">Key takeaways</a> <a class="btn ghost" href="report.pdf">Read the PDF report</a> <a class="btn ghost" href="https://github.com/andrecdavis/Plated-In-Gold-Part-II">Code and data on GitHub</a> <a class="btn ghost" href="https://github.com/andrecdavis/Plated-In-Gold">Part I</a></p>
 </div></header>
+
+<section class="wrap" id="takeaways"><h3>Key takeaways for sellers and buyers</h3>
+<p>One principle runs through the results: <b>judge a price against what sells, not against what is listed.</b> Below, “the market” means the median completed sale for the same model and condition. Each recommendation links to its evidence.</p>
+<div class="grid2 recs"><div><h4>If you’re selling</h4><ol id="recSell"></ol></div><div><h4>If you’re buying</h4><ol id="recBuy"></ol></div></div>
+<p class="cap">All of this is observational, from one week of eBay US listings. The tag on each item says how much weight it can bear: <b>high</b> rests on large samples and strong effects; <b>medium</b> on smaller samples, a single week, or comparisons that may reflect who makes the choice.</p></section>
 
 <section class="wrap" id="headline"><h3>Headline results</h3>
 <div class="cards" id="cards"></div>

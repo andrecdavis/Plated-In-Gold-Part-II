@@ -67,3 +67,13 @@ th{font-weight:600;color:var(--mut)}
 .info small{color:var(--mut)}
 .chart.short{height:320px}
 @media(max-width:760px){.cards b{font-size:24px}.chart.tall{height:480px}}
+
+/* key takeaways */
+.recs h4{margin-top:.4em}
+.recs ol{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:rec}
+.recs li{counter-increment:rec;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px 10px 48px;position:relative}
+.recs li::before{content:counter(rec);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--btn);color:var(--btnink);display:grid;place-items:center;font-weight:700;font-size:14px}
+.recs li h5{margin:0 0 .2em;line-height:1.35}.recs li h5 a{color:var(--ink);text-decoration:none}.recs li h5 a:hover{color:var(--blue);text-decoration:underline}
+.recs li p{margin:0;font-size:15px;line-height:1.55}
+.recs .conf{display:inline-block;margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);border:1px solid var(--line);border-radius:12px;padding:0 8px;background:var(--bg)}
+.recs .conf.high{color:var(--btnink);background:var(--btn);border-color:var(--btn)}

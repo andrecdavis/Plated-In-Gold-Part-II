@@ -16,21 +16,50 @@
 
 [Part I](https://github.com/andrecdavis/Plated-In-Gold) ([app](https://andrecdavis.github.io/Plated-In-Gold/)) analyzed 2,328 web-scraped Apple Watch listings and found a [gold-plating pitfall](https://github.com/andrecdavis/Plated-In-Gold#the-gold-plating-pitfall): the outdated Series 2 ($743), Series 4 ($676) and Series 3 ($664) averaged higher asking prices than the current Ultra 3 ($651), because many of their listings were aftermarket 24k gold-plated. Its main caveat was that asking prices are not sales.
 
-Part II removes that caveat. A purpose-built collector polled the eBay Browse API for a week (October 19–26, 2026) and followed **31,498** US Apple Watch listings from first sighting until they ended. It recorded **458,087** price snapshots and **3,843** listing outcomes, including **2,063 completed sales**. The question is: *what actually sells, for how much, and how fast?*
+Part II removes that caveat. A purpose-built collector polled the eBay Browse API for a week (October 19–26, 2026) and followed **31,498** US Apple Watch listings from first sighting until they ended. It recorded **458,087** price snapshots and **3,843** listing outcomes, including **2,063 completed sales**. The question is: *what actually sells, for how much, and how fast?* And, from that, *what should sellers and buyers do differently?*
 
 > **The main caveats:** one week of data with 51 hours of collection gaps; Best Offer sales are recorded at the list price because the accepted offer is not public; listings whose outcome could not be confirmed are never counted as sales. Details are in [How the data was collected](#how-the-data-was-collected) and [Limitations](#limitations).
 
 ## Contents
-1. [Headline results](#headline-results)
-2. [Asking is not selling](#asking-is-not-selling)
-3. [Priced right, sold fast](#priced-right-sold-fast)
-4. [The gold-plating pitfall, revisited](#the-gold-plating-pitfall-revisited)
-5. [What makes an auction sell](#what-makes-an-auction-sell)
-6. [Modeling: will it sell, and for how much?](#modeling-will-it-sell-and-for-how-much)
-7. [How the data was collected](#how-the-data-was-collected)
-8. [Limitations](#limitations)
-9. [Future work](#future-work)
-10. [Project structure and reproduction](#project-structure-and-reproduction)
+1. [Key takeaways for sellers and buyers](#key-takeaways-for-sellers-and-buyers)
+2. [Headline results](#headline-results)
+3. [Asking is not selling](#asking-is-not-selling)
+4. [Priced right, sold fast](#priced-right-sold-fast)
+5. [The gold-plating pitfall, revisited](#the-gold-plating-pitfall-revisited)
+6. [What makes an auction sell](#what-makes-an-auction-sell)
+7. [Modeling: will it sell, and for how much?](#modeling-will-it-sell-and-for-how-much)
+8. [How the data was collected](#how-the-data-was-collected)
+9. [Limitations](#limitations)
+10. [Future work](#future-work)
+11. [Project structure and reproduction](#project-structure-and-reproduction)
+
+## Key takeaways for sellers and buyers
+
+The week of tracked listings points to a short list of concrete moves. They share one principle: **judge a price against what sells, not against what is listed.** "The market" below means the median completed sale for the same model and condition. Every recommendation comes from observational data over one week, so the last column says how much weight each one can bear.
+
+### If you're selling
+
+| | Do this | Why | Confidence |
+|:-:|:--|:--|:--|
+| 1 | **Price from sold prices, not from other listings.** List at 90–110% of the market. | Asks run up to 2.14× sale prices for old models. New listings priced at 90–110% of the market were 30% sold within 72 hours; those above 150%, 7%. Going below 90% (41%) buys speed with margin. | High |
+| 2 | **If it hasn't sold within a few days, cut toward the market.** | Listings priced above 110% of the market that cut their price sold 7.6% of the time during the week, against 2.2% for those that held (3.4×). Only 9.8% of listings changed price at all. | Medium: an association, not a tested rule |
+| 3 | **Sell at a fixed price by default; auction current models, and open low.** | Auctions sell for about $14 less than the same watch at a fixed price. Series 9 and 10 auctions sold 63% of the time, the Series 3 36%. The predicted chance of a sale falls from 48% for an opening bid at a quarter of the market to 21% at 3×. | Medium |
+| 4 | **Build feedback before relying on auctions.** | Sellers with zero or negative feedback sold 28% of their auctions, those with 10,000+ 69%; the adjusted odds rise 1.24× per tenfold feedback. | Medium |
+| 5 | **Don't count on free shipping to sell a watch.** | It changed neither auction sell-through after adjustment (odds ratio 1.11, p = 0.68) nor the fixed-price sale rate (54.8% vs 56.3%). | Medium |
+| 6 | **Don't expect buyers to pay for aftermarket gold plating.** | None of the 299 gold listings sold; they ask 13.5× what the same model sells for. | Medium: a week is short for listings this slow |
+
+### If you're buying
+
+| | Do this | Why | Confidence |
+|:-:|:--|:--|:--|
+| 1 | **Judge a listing against sold prices, not against other asks.** | 53% of active fixed-price listings ask more than 1.5× the market for their model and condition, and only 19% are within 110% of it. The median active listing asks 1.55×. | High |
+| 2 | **Make an offer, starting near the market, above all on old models.** | 65% of active fixed-price listings accept Best Offer, and a used Series 3 is listed at 2.14× what it sells for. | Medium: accepted offer prices are not public |
+| 3 | **Look at auctions first.** | Sold auctions closed at a median **88%** of the exact fixed-price sale for the same model and condition (95% CI 82–91%); 71% closed below it. For the Series 6 and older the median was **70%**. | High for the gap; part of it may reflect the sellers who use auctions |
+| 4 | **Don't read a mid-auction bid as the price.** Set a maximum from sold prices and expect the bid to climb. | The median auction stood at 76% of its final price 24–48 hours out (so expect about 1.3× the current bid), and still rose 3.3% after the last bid seen in the final 15 minutes. | High |
+| 5 | **Compare price plus shipping.** | 50% of sales charged shipping, a median of $6.41, and those watches sold for only slightly less: 1.00× the market against 1.03× with free shipping. | Medium |
+| 6 | **Treat a gold-plated listing as jewelry, not as the watch.** | Gold listings ask a median 13.5× the model's sale price, and no buyer paid that during the week. | Medium |
+
+The sections below give the evidence for each row.
 
 ## Headline results
 
@@ -67,6 +96,8 @@ For **used** watches the ratio falls almost steadily with the model's age:
 
 Every interval is above 1, so in every model the typical listing that is still waiting asks more than the typical sale. The ratio does not measure the discount a seller accepts on a given watch: active listings are partly the ones that have *not* sold, often because they're overpriced, so the gap mixes discounting and selection. Both effects matter to a seller reading the asking prices on the site. The same pattern holds for **new** watches (Series 9 1.51×, Ultra 3 1.16×).
 
+**What a shopper sees.** Comparing every active fixed-price listing (23,788) with the median sale for its own model and condition, the median listing asks **1.55×** the market, 53% ask more than 1.5× it, and only 19% are within 110% of it. Browsing asks is a poor guide to value, for buyers and for sellers setting a price. Most of these listings (65%) accept Best Offer, so a buyer can open near the market price.
+
 ### Back to Part I
 
 Part I's asking prices came from a different source and time, so the comparison is between model-level medians rather than the same listings. Still, the result is clear. The Series 2, 4 and 3 averaged $664–743 in Part I, with 42–88% of their listings gold-plated. On eBay they sell for a median of **$49.99, $49.99 and $35**. The Ultra 3, Part I's 4th-ranked model at $651, sells for $499.99, the highest median sale of any model in the comparison.
@@ -87,6 +118,8 @@ For fixed-price listings that started during the week, we compare the first obse
 | Above 150% | 500 | 3% | 7% [5–10] | 8% |
 
 Across all 2,312 listings, 21% were sold by 72 hours, and the four groups differ sharply (log-rank p = 8.7e-49). Most sellers react slowly: among 26,571 fixed-price watch listings observed more than once, only **9.8%** changed price during the week, and 7.6% ended lower than they started (median cut −5.7%).
+
+**Does cutting help?** Among the 20,748 of those listings that started above 110% of the market, the 1,476 that cut their price sold **7.6%** of the time during the week, against **2.2%** for the 19,272 that held (difference 5.4 points, 95% CI 4.1–6.9). This is an association: sellers who cut may differ in other ways, and the cut is not timed against the sale. It is consistent with the time-to-sale curves above, and a controlled test of a repricing rule is in [Future work](#future-work).
 
 ## The gold-plating pitfall, revisited
 
@@ -130,6 +163,10 @@ A logistic regression with condition and model family controls (n = 723) gives:
 Fixed-price listings show no shipping effect either: 54.8% of free-shipping and 56.3% of paid-shipping listings that ended recorded a sale (p = 0.43).
 
 **Two fields that would mislead.** The database keeps the latest value of each field, and eBay removes Best Offer and Buy It Now from an auction once it gets a bid. Auctions still showing Best Offer at the end sold 4.1% of the time, against 63.5% for the rest, because almost none of them ever got a bid. These flags reveal the outcome, so they're excluded from the auction analysis. The seller's listing count is excluded for a similar reason: unsold auctions are often relisted, which raises the count.
+
+### Auctions are cheaper for buyers
+
+To compare formats on exact prices, each sold auction is set against the median **fixed-price sale without Best Offer** (where the price paid is known) for the same model and condition, using combinations with at least 5 such sales. Of 305 sold auctions, 71% closed below that benchmark, at a median of **88%** of it (95% CI 82–91%). The discount is largest on old models: **70%** for the Series 6 and older (n = 97) against 91% for newer models (n = 208). The price model gives the same direction with all listing attributes held fixed (about $14 less, [below](#what-will-it-sell-for)). For sellers that's the cost of the format; for buyers it's the opportunity, as long as they bid with the next section in mind.
 
 ### Auction prices are set late
 
@@ -177,6 +214,8 @@ This is a modest model: useful for ranking, not for exact probabilities.
 <p align="center"><img src="images/14_price_model_shap.png" width="640"></p>
 
 By mean |SHAP|, the model ($53.15), condition ($30.47), case material ($19.72), case size ($16.28) and titanium ($11.47) dominate. Material and titanium overlap: every Ultra is titanium, so the two share credit for it. Format comes next ($4.75). Seller feedback ($2.48), shipping cost ($1.16) and free shipping ($0.84) barely move the price.
+
+**Shipping, seen directly.** 50% of sales charged shipping, a median of $6.41. Relative to the median sale for the same model and condition, fixed-price watches with paid shipping sold at 1.00× (n = 675) and those with free shipping at 1.03× (n = 886). Sellers who charge shipping give up little on the item price, so buyers end up paying most of the shipping on top, and should compare totals.
 
 <p align="center"><img src="images/15_format_effect.png" width="640"></p>
 
@@ -253,6 +292,7 @@ Formats: 18,991 fixed price with Best Offer, 10,910 fixed price, 1,597 auctions.
 6. **Different sources.** Part I's prices came from other marketplaces and an earlier date; the comparison is between model-level summaries, not the same listings.
 7. **Title-based features.** Regex extraction misses some attributes, and 1,130 watches had no identifiable model.
 8. **The sale model is modest.** AUC 0.69 from 525 auctions, and its probabilities are too spread out (calibration slope 0.65).
+9. **The recommendations are observational.** They describe what went with faster and higher sales during one week; none was tested as an intervention. The repricing and format comparisons in particular can reflect differences between the sellers who make those choices.
 
 ## Future work
 
@@ -260,7 +300,8 @@ Formats: 18,991 fixed price with Best Offer, 10,910 fixed price, 1,597 auctions.
 - Use eBay's Marketplace Insights API (it requires approval) for accepted Best Offer prices.
 - Store a snapshot of each listing's buying options when it is first seen, so auction models can use Best Offer and Buy It Now without leakage.
 - Fit hazard models with time-varying covariates such as price cuts and bid counts.
-- Compare seller strategies: who reprices, by how much, and whether it helps.
+- Compare seller strategies: who reprices, by how much, and whether it helps. A randomized test of the "cut toward the market after a few days" rule, on a seller's own listings, would turn recommendation 2 from an association into a measured effect.
+- Build the recommendations into a seller and buyer tool: the market price for a model and condition, where a listing sits against it, and the expected chance of a sale.
 
 ## Project structure and reproduction
 

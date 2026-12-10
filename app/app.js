@@ -50,6 +50,44 @@ const findings = [
   ['Model and condition set the price.', `A CatBoost model predicts sale prices with grouped cross-validated R² ${PM.metrics.r2.toFixed(2)} (median error ${usd(PM.metrics.median_ae)}); auctions sell for about ${usd(-PM.format_shap[0].mean)} less than the same watch at a fixed price.`, '#models']];
 $('findings').innerHTML = findings.map(([h, p, a], i) => `<div><span>${i + 1}</span><h5><a href="${a}">${h}</a></h5><p>${p}</p></div>`).join('');
 
+// ---------- key takeaways (seller and buyer recommendations)
+const PB = D.playbook;
+if (PB) {
+  const fbAll = (A.cube.find(r => r.c === 'All' && r.m === 'All') || {}).fb || [];
+  const fbRate = lab => { const i = A.feedback_labels.indexOf(lab), x = fbAll[i]; return x && x[1] ? x[0] / x[1] : NaN; };
+  const part = Object.fromEntries(SM.partial.map(p => [p.ratio, p.prob]));
+  const at2448 = T.table.find(r => r.bin === '24–48 h').median;
+  const maxRatio = Math.max(...D.ask_used.map(r => r.ratio));
+  const av = PB.auction_vs_fixed, ac = PB.active, cv = PB.cut_vs_hold, sh = PB.shipping;
+  const rec = (title, body, href, conf) => `<li><h5><a href="${href}">${title}</a></h5><p>${body}</p><span class="conf ${conf.startsWith('High') ? 'high' : ''}">${conf}</span></li>`;
+  $('recSell').innerHTML = [
+    rec('Price from sold prices, not from other listings: list at 90–110% of the market.',
+      `Asks run up to ${maxRatio.toFixed(2)}× sale prices for old models. New listings at 90–110% of the market were ${pct(surv['90–110%'].sold_72h)} sold within 72 hours; above 150%, ${pct(surv['Above 150%'].sold_72h)}.`, '#speed', 'High'),
+    rec('If it hasn’t sold within a few days, cut toward the market.',
+      `Listings above 110% of the market that cut their price sold ${pct(cv.p1, 1)} of the time, against ${pct(cv.p2, 1)} for those that held. Only ${pct(D.repricing.changed, 1)} of listings changed price at all.`, '#speed', 'Medium · association'),
+    rec('Sell at a fixed price by default; auction current models, and open low.',
+      `Auctions sell for about ${usd(-PM.format_shap[0].mean)} less than the same watch at a fixed price. Series 9 and 10 auctions sold ${pct(A.new_gen.k / A.new_gen.n)} of the time, the Series 3 ${pct(A.series3.k / A.series3.n)}. Predicted sell-through falls from ${pct(part[0.25])} for an opening bid at a quarter of the market to ${pct(part[3])} at 3×.`, '#auctions', 'Medium'),
+    rec('Build feedback before relying on auctions.',
+      `Sellers with zero or negative feedback sold ${pct(fbRate('≤0'))} of their auctions, those with 10,000+ ${pct(fbRate('10k+'))}; the adjusted odds rise ${A.adjusted.log_fb.or_.toFixed(2)}× per tenfold feedback.`, '#auctions', 'Medium'),
+    rec('Don’t count on free shipping to sell a watch.',
+      `After adjustment it made no difference to auction sell-through (odds ratio ${A.adjusted.free.or_.toFixed(2)}, ${pfmt(A.adjusted.free.p)}), nor to fixed-price sale rates (${pct(D.fixed.free_shipping.p1, 1)} vs ${pct(D.fixed.free_shipping.p2, 1)}).`, '#auctions', 'Medium'),
+    rec('Don’t expect buyers to pay for aftermarket gold plating.',
+      `${G.sold} of ${G.n} gold listings sold; they ask ${G.median_sold_ratio.toFixed(1)}× what the same model sells for.`, '#gold', 'Medium · one week')].join('');
+  $('recBuy').innerHTML = [
+    rec('Judge a listing against sold prices, not against other asks.',
+      `${pct(ac.over_150)} of active fixed-price listings ask more than 1.5× the market for their model and condition; only ${pct(ac.within_110)} are within 110% of it. The median listing asks ${ac.median_rel.toFixed(2)}×.`, '#asking', 'High'),
+    rec('Make an offer, starting near the market, above all on old models.',
+      `${pct(ac.best_offer)} of active fixed-price listings accept Best Offer, and a used Series 3 is listed at ${s3.ratio.toFixed(2)}× what it sells for.`, '#asking', 'Medium · offer prices not public'),
+    rec('Look at auctions first.',
+      `Sold auctions closed at a median ${pct(av.median)} of the exact fixed-price sale for the same model and condition (95% CI ${pct(av.ci[0])}–${pct(av.ci[1])}); ${pct(av.below)} closed below it. For the Series 6 and older: ${pct(av.old_median)}.`, '#auctions', 'High for the gap'),
+    rec('Don’t read a mid-auction bid as the price.',
+      `The median auction stood at ${pct(at2448)} of its final price 24–48 hours out, so expect about ${(1 / at2448).toFixed(1)}× the current bid, and still rose ${pct(T.late_median_jump, 1)} after the last bid seen in the final 15 minutes. Set a maximum from sold prices.`, '#auctions', 'High'),
+    rec('Compare price plus shipping.',
+      `${pct(sh.paid_share)} of sales charged shipping, a median of ${usd2(sh.paid_median_cost)}, and those watches sold for only slightly less (${sh.rel_paid.toFixed(2)}× the market against ${sh.rel_free.toFixed(2)}× with free shipping).`, '#models', 'Medium'),
+    rec('Treat a gold-plated listing as jewelry, not as the watch.',
+      `Gold listings ask a median ${G.median_sold_ratio.toFixed(1)}× the model’s sale price, and no buyer paid that during the week.`, '#gold', 'Medium')].join('');
+}
+
 // ---------- filters
 const MODELS = [...new Set(D.ask_sold.map(r => r.m))].sort((a, b) => mkey(a) - mkey(b));
 opts($('fModel'), [''].concat(MODELS), '', ['All models'].concat(MODELS));
